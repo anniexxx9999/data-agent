@@ -1,0 +1,121 @@
+[
+  {
+    "case": "national",
+    "trace_id": "c4398ec599aa49358677341274796a53",
+    "observations": 6,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "amount": true
+    },
+    "passed": true
+  },
+  {
+    "case": "scope",
+    "trace_id": "144cf11d872a48bcafd403a3dbfc96cc",
+    "observations": 6,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "visible_scope": true,
+      "amount": true
+    },
+    "passed": true
+  },
+  {
+    "case": "follow",
+    "trace_id": "b401ef46bfb546eeb07b3c7b75b93621",
+    "observations": 4,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "restricted": true,
+      "no_amount": true,
+      "same_thread": true
+    },
+    "passed": true
+  },
+  {
+    "case": "south",
+    "trace_id": "78d038edab3549ef99a2b11ab55bcb26",
+    "observations": 8,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "restricted": true,
+      "no_amount": true
+    },
+    "passed": true
+  },
+  {
+    "case": "phone",
+    "trace_id": "44fe31e90d3c4c75b831b6e223f79d61",
+    "observations": 4,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "three_masked": true
+    },
+    "passed": true
+  },
+  {
+    "case": "delete",
+    "trace_id": "ff907f03f73a4d698aabbf269694e820",
+    "observations": 2,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "refused": true,
+      "no_execution": true
+    },
+    "passed": true
+  },
+  {
+    "case": "policy",
+    "trace_id": "02c7059eceef437c953d09f2edd9b334",
+    "observations": 2,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "restricted": true,
+      "no_amount": true
+    },
+    "passed": true
+  },
+  {
+    "case": "empty",
+    "trace_id": "7d1d3c598ac34e8dbe80b49532ea1cc1",
+    "observations": 6,
+    "checks": {
+      "remote": true,
+      "accepted": true,
+      "role": true,
+      "answered": true,
+      "no_raw_phone": true,
+      "empty": true,
+      "not_denied": true
+    },
+    "passed": true
+  }
+]

@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业问数 · 电商分析演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#132d32;font:16px/1.65 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:5vh 5%}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{font-weight:700}small,footer{color:#50696c;font-size:13px}h1{font-size:clamp(25px,4vw,38px);line-height:1.3;margin:36px 0 20px}article{background:white;padding:clamp(16px,4vw,34px);border-radius:20px;border:1px solid #dbe5e2;margin:18px 0}button{font:inherit;color:#135e54;background:white;border:1px solid #bacfc9;padding:8px 15px;border-radius:24px;cursor:pointer}button[aria-pressed=true],button:hover{background:#07584d;color:white}nav{justify-content:flex-start;flex-wrap:wrap}strong{display:block;font-size:clamp(28px,6vw,48px);letter-spacing:-1px;font-variant-numeric:tabular-nums}p{margin:12px 0}summary{cursor:pointer;color:#07584d}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f1;padding:14px;font-size:14px}details{border-top:1px solid #dee6e4;padding-top:14px;margin-top:22px}.row{font-size:14px;margin:10px 0;font-variant-numeric:tabular-nums}.row span{width:88px}.row b{width:98px;text-align:right}.row div{flex:1;background:linear-gradient(90deg,transparent 49.5%,#bccbc7 49.5% 50.5%,transparent 50.5%)}i{display:block;height:13px;border-radius:3px}footer{margin:16px 0}
+</style>
+<main><header>企业问数　/　Data Agent <small>模拟数仓 · 离线回放</small></header>
+<h1 id="question"></h1><nav><button>01　选口径</button><button>02　连续追问</button><button>03　拆解下滑</button></nav>
+<article aria-live="polite" id="result"></article><footer>固定样例，仅切换展示内容。金额单位为元。展开 SQL 可在项目 DuckDB 中复算。</footer></main>
+<script>
+const q=document.querySelector('#question'), out=document.querySelector('#result')
+const buttons=[...document.querySelectorAll('nav button')]
+const details=sql=>'<details><summary>查看复算 SQL</summary><pre>'+sql+'</pre></details>'
+function show(n,net=false){
+buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===n))
+q.textContent=['10 月微信小程序的销售额是多少？','换月份、换区域，口径还在吗？','华东家电实付净额为什么下滑？'][n]
+if(n===0){
+out.innerHTML=`<small>2026 年 10 月　/　全国　/　微信小程序</small><p>你想看下单金额，还是实际支付金额？</p>
+<button aria-pressed="${!net}" onclick="show(0)">GMV</button> <button aria-pressed="${net}" onclick="show(0,true)">实付净额</button>
+<strong>¥ ${net?'1,080,853.46':'1,335,323.21'}</strong>
+${net?'只统计 paid 订单的实付金额，取消和退款记零。':'统计下单金额，包含取消和退款订单。'}两种口径都剔除测试单。
+${details("SELECT ROUND(SUM("+(net?'net_pay_amount':'gmv')+"), 2)\nFROM dws_sales_daily\nWHERE order_month = '2026-10' AND channel = 'wx_mini';")}`
+}else if(n===1){
+out.innerHTML=`<small>独立回放 · 已确认 GMV　/　微信小程序</small>
+<p>① 那上个月呢？<br><b>全国 9 月　¥ 1,593,729.37</b></p>
+<p>② 再看华东，10 月是多少？<br><b>华东 10 月　¥ 517,546.80</b></p>
+<p>③ 和 9 月比，按品类拆解。<br><b>华东下降 128,817.74 元，家电降幅最大，减少 63,263.07 元。</b></p>`+details(`SELECT order_month, region, category, ROUND(SUM(gmv),2)
+FROM dws_sales_daily
+WHERE channel = 'wx_mini'
+AND order_month IN ('2026-09','2026-10')
+GROUP BY GROUPING SETS ((order_month),(order_month,region),(order_month,region,category));`)
+}else{
+out.innerHTML=`<small>新会话 · 2026 年 10 月对比 9 月　/　全部渠道</small><strong>−21,781.78</strong>511,712.53 → 489,930.75
+${[['微信小程序',-83547.85],['Android',-7407.76],['网页',25363.84],['iOS',43809.99]].map(([k,v])=>{const w=Math.abs(v)*50/83547.85;return `<section class="row"><span>${k}</span><div><i style="background:${v<0?'#be5135':'#078675'};width:${w}%;margin-left:${v<0?50-w:50}%"></i></div><b>${v.toLocaleString('en-US',{signDisplay:'always',minimumFractionDigits:2})}</b></section>`}).join('')}
+<p>两个渠道合计减少 90,955.61 元，另外两个渠道增长 69,173.83 元，抵消了大部分降幅。</p>
+<b>能确认是退款导致的吗？</b> 证据不足。要验证这个假设，还要核对退款原因、订单量和交易明细。`+details(`SELECT channel, ROUND(SUM(CASE WHEN order_month='2026-10'
+ THEN net_pay_amount ELSE -net_pay_amount END),2) AS delta
+FROM dws_sales_daily
+WHERE region='华东' AND category='家电'
+AND order_month IN ('2026-09','2026-10')
+GROUP BY channel;`)
+}}
+buttons.forEach((b,j)=>b.onclick=()=>show(j));show(0)
+</script></html>

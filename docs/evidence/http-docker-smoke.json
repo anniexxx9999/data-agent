@@ -1,0 +1,62 @@
+[
+  {
+    "case": "gmv-clarify",
+    "trace_id": "2fae92c0bde34bceb1d789782c942d24",
+    "trace_export": "accepted",
+    "clarification": true,
+    "remote_observations": 1
+  },
+  {
+    "case": "gmv-1",
+    "trace_id": "1e21e82d06ea4120863fd01dfd9ee340",
+    "trace_export": "accepted",
+    "answer_status": true,
+    "same_thread": true,
+    "amount": true,
+    "remote_observations": 7
+  },
+  {
+    "case": "gmv-2",
+    "trace_id": "1c07de914ac4458b822d79f19479b2af",
+    "trace_export": "accepted",
+    "answer_status": true,
+    "same_thread": true,
+    "amount": true,
+    "remote_observations": 6
+  },
+  {
+    "case": "gmv-3",
+    "trace_id": "d4f406489b724df4bd5ffe53fe422c7b",
+    "trace_export": "accepted",
+    "answer_status": true,
+    "same_thread": true,
+    "amount": true,
+    "remote_observations": 6
+  },
+  {
+    "case": "gmv-4",
+    "trace_id": "8a8dd6cea10644688611e4c9a8d644a5",
+    "trace_export": "accepted",
+    "answer_status": true,
+    "same_thread": true,
+    "贡献度图表": true,
+    "回答净变化": true,
+    "回答最大拖累金额": true,
+    "remote_observations": 5
+  },
+  {
+    "case": "net_pay_amount-1",
+    "trace_id": "57b320a3c9ca4b10986357f3f06ec7fb",
+    "trace_export": "accepted",
+    "answer_status": true,
+    "same_thread": true,
+    "贡献度图表": true,
+    "回答净变化": true,
+    "回答最大拖累金额": true,
+    "下滑渠道均列出": true,
+    "无渠道方向矛盾": true,
+    "说明因果证据限制": true,
+    "未发现无证据因果断言": true,
+    "remote_observations": 5
+  }
+]
