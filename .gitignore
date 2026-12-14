@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Environment & Secrets (NEVER commit .env!)
+.env
+
+# Generated local database & artifacts
+data/*.duckdb
+data/*.duckdb.wal
+eval/reports/*.json
+eval/reports/*.jsonl
+security/audit.jsonl
+app/feedback.jsonl
+
+# OS
+.DS_Store
+
+.ci-results/

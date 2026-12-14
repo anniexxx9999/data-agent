@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>企业问数</title>
+  <link rel="stylesheet" href="/static/app.css?v=chat">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>企业问数</h1>
+    </div>
+    <div class="role-box">
+      <label for="role">当前角色</label>
+      <select id="role" name="role">
+        <option value="national_director">全国总监</option>
+        <option value="east_ops">华东运营</option>
+      </select>
+      <p id="role-note" class="note">全国总监可以看全部区域。手机号仍会脱敏。</p>
+    </div>
+  </header>
+
+  <main class="conversation">
+    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">今天想查什么？</h2>
+      <p>查指标、核对口径，也可以拆解业绩变化。</p>
+      <div class="examples" aria-label="示例问题">
+        <button type="button" data-question="2026年10月微信小程序的销售额是多少？">小程序销售额</button>
+        <button type="button" data-question="2026年10月华东区家电实付金额为什么下滑了？按渠道拆解原因">华东家电为何下滑</button>
+      </div>
+    </section>
+    <div id="transcript" class="transcript" role="log" aria-label="问答记录"></div>
+  </main>
+
+  <footer class="composer">
+    <form id="ask-form">
+      <label class="sr-only" for="question">问题</label>
+      <textarea id="question" name="question" rows="2" required placeholder="输入你想查的业务问题"></textarea>
+      <button type="submit" id="ask-button">发送</button>
+    </form>
+    <p id="status" class="status" role="status"></p>
+  </footer>
+
+  <template id="answer-actions">
+    <details class="evidence" hidden>
+      <summary>查看查询依据</summary>
+      <div data-chart-panel hidden>
+        <h3>贡献度</h3>
+        <div data-chart class="chart"></div>
+      </div>
+      <div data-trace-panel hidden>
+        <h3>工具与 SQL</h3>
+        <div data-traces></div>
+      </div>
+    </details>
+    <form class="feedback">
+        <button type="button" data-vote="up" aria-pressed="false">有用</button>
+        <button type="button" data-vote="down" aria-pressed="false">没用</button>
+        <select name="reason" aria-label="反馈原因">
+          <option value="">先不填</option>
+          <option value="口径错">口径错</option>
+          <option value="数字对不上">数字对不上</option>
+          <option value="图表错">图表错</option>
+          <option value="太慢">太慢</option>
+        </select>
+        <button type="submit">记下反馈</button>
+        <p class="note" role="status"></p>
+    </form>
+  </template>
+  <script src="/static/app.js?v=followup"></script>
+</body>
+</html>

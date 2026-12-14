@@ -1,0 +1,66 @@
+# 语义层是业务口径的合同，不是给模型看的说明书。
+# 有争议的业务词放进 ambiguity_groups.triggers，不要写进某个指标的 synonyms。
+# 「交易额」目前算 GMV 的同义词。这是产品决定，不是字段名字面能推出来的事实。
+version: 1
+
+models:
+  - name: sales_daily
+    table: dws_sales_daily
+    description: 日×区域×品类×渠道汇总。构建时已剔除 order_status = test 的测试单。
+
+dimensions:
+  - name: order_month
+    expr: order_month
+    description: 订单月份，格式 YYYY-MM
+  - name: region
+    expr: region
+    description: 区域，库里的值就是中文
+    values: [华东, 华南, 华北, 西南]
+  - name: category
+    expr: category
+    description: 品类，库里的值就是中文
+    values: [家电, 数码, 服饰, 美妆, 食品]
+  - name: channel
+    expr: channel
+    description: 库里存的是英文代码。中文渠道名必须先映射，再拿样例值核对。
+    value_labels:
+      微信小程序: wx_mini
+      小程序: wx_mini
+      iOS: app_ios
+      苹果: app_ios
+      安卓: app_android
+      Android: app_android
+      网页: web
+      Web: web
+
+metrics:
+  - name: gmv
+    label: GMV
+    model: sales_daily
+    expr: SUM(gmv)
+    description: 下单金额。含已支付、退款、取消，不含测试单。不是入账金额。
+    synonyms: [GMV, 下单金额, 交易额]
+  - name: net_pay_amount
+    label: 实付净额
+    model: sales_daily
+    expr: SUM(net_pay_amount)
+    description: 用户实际支付金额。只来自 paid 订单，退款和取消记 0，已经扣过优惠。
+    synonyms: [实付净额, 实付金额, 净支付, 实付]
+  - name: order_cnt
+    label: 订单量
+    model: sales_daily
+    expr: SUM(total_order_cnt)
+    description: 汇总表订单数，不含测试单，含退款和取消。
+    synonyms: [订单量, 订单数]
+  - name: refund_rate
+    label: 退款率
+    model: sales_daily
+    expr: SUM(refund_order_cnt) * 1.0 / NULLIF(SUM(total_order_cnt), 0)
+    description: 退款订单数除以订单量。分母用汇总表订单量，不含测试单。不要改用明细表行数做分母。
+    synonyms: [退款率]
+
+ambiguity_groups:
+  - id: sales_amount
+    triggers: [销售额, 销售金额, 卖了多少]
+    candidates: [gmv, net_pay_amount]
+    question: "你说的「销售额」在语义层里有两个口径。我不能代选，请先选定再查数。"

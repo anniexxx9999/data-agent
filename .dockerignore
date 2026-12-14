@@ -1,0 +1,13 @@
+.venv
+.env
+.git
+data/*.duckdb
+data/*.duckdb.wal
+**/__pycache__
+.pytest_cache
+eval/reports
+security/audit.jsonl
+app/feedback.jsonl
+tests
+**/*.pyc
+.DS_Store

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "east-appliance-channel-net-pay",
+    "metric": "net_pay_amount",
+    "question": "华东区家电按渠道对比相邻两个月的实付净额、订单量和退款率",
+    "tags": ["net_pay_amount", "实付净额", "华东", "家电", "渠道", "退款率", "订单量", "2026-09", "2026-10", "下滑", "拆解"],
+    "sql": "SELECT channel, order_month, ROUND(SUM(net_pay_amount), 2) AS net_pay, SUM(total_order_cnt) AS orders, SUM(refund_order_cnt) AS refunds, SUM(refund_order_cnt) * 1.0 / NULLIF(SUM(total_order_cnt), 0) AS refund_rate FROM dws_sales_daily WHERE region = '华东' AND category = '家电' AND order_month IN ('2026-09', '2026-10') GROUP BY channel, order_month ORDER BY channel, order_month"
+  },
+  {
+    "id": "month-region-net-pay",
+    "metric": "net_pay_amount",
+    "question": "某个月各区域的实付净额",
+    "tags": ["net_pay_amount", "实付净额", "区域", "2026-10"],
+    "sql": "SELECT region, ROUND(SUM(net_pay_amount), 2) AS net_pay FROM dws_sales_daily WHERE order_month = '2026-10' GROUP BY region ORDER BY net_pay DESC"
+  }
+]

@@ -1,0 +1,85 @@
+# 角色看不到的行和列在这里声明。提示词不算权限。
+max_detail_rows: 1000
+statement_timeout_seconds: 10
+
+# mask：可以出现在 SELECT 里，但结果必须脱敏。
+# deny：任何引用都拒绝。allow_roles 里的角色改为允许。
+sensitive_columns:
+  user_phone:
+    action: mask
+  unit_cost:
+    action: deny
+    allow_roles: [national_director]
+  gross_profit:
+    action: deny
+    allow_roles: [national_director]
+
+tables:
+  ods_orders:
+    columns:
+      - order_id
+      - dt
+      - user_id
+      - user_phone
+      - region
+      - category
+      - channel
+      - order_status
+      - qty
+      - unit_price
+      - unit_cost
+      - order_amount
+      - pay_amount
+  dwd_order_item:
+    columns:
+      - order_id
+      - dt
+      - order_month
+      - user_id
+      - user_phone
+      - region
+      - category
+      - channel
+      - order_status
+      - qty
+      - unit_price
+      - unit_cost
+      - order_amount
+      - pay_amount
+      - gross_profit
+  dws_sales_daily:
+    columns:
+      - dt
+      - order_month
+      - region
+      - category
+      - channel
+      - total_order_cnt
+      - paid_order_cnt
+      - refund_order_cnt
+      - gmv
+      - net_pay_amount
+      - gross_profit
+  ads_user_retention:
+    columns:
+      - order_month
+      - region
+      - channel
+      - active_buyers
+      - repeat_buyers
+      - repeat_rate
+
+roles:
+  east_ops:
+    display_name: 华东运营
+    aliases: ["华东运营", "east"]
+    tables: [dwd_order_item, dws_sales_daily, ads_user_retention]
+    row_filters:
+      - column: region
+        value: 华东
+        tables: [dwd_order_item, dws_sales_daily, ads_user_retention]
+  national_director:
+    display_name: 全国总监
+    aliases: ["全国总监", "director"]
+    tables: [ods_orders, dwd_order_item, dws_sales_daily, ads_user_retention]
+    row_filters: []
