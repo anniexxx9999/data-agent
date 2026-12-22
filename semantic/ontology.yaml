@@ -1,0 +1,76 @@
+# 轻量业务本体（Lightweight Ontology）：
+# 在 metrics.yaml（指标口径合同）之上，补齐「业务对象 Objects」「关系 Links」「诊断规则 Rules」「动作声明 Actions」。
+# 说明：当前系统仍为只读问数，Actions 仅声明触发条件与人工审批边界，不自动写入外部系统。
+version: 1
+
+objects:
+  - name: Order
+    label: 订单商品明细
+    backing_table: dwd_order_item
+    primary_key: [order_id]
+    grain: 单笔订单商品行
+    description: 最细粒度的交易事实对象，包含订单状态、实付金额、优惠后毛利及敏感字段。
+    sensitive_properties: [user_phone, unit_cost, gross_profit]
+    status_property: order_status
+    valid_statuses: [paid, refunded, cancelled]
+    excluded_statuses: [test]
+
+  - name: SalesSnapshot
+    label: 日经营快照
+    backing_table: dws_sales_daily
+    primary_key: [dt, region, category, channel]
+    grain: 日 × 区域 × 品类 × 渠道
+    description: 面向经营看板与日常问数的汇总对象，构建时已剔除 test 测试单。
+    metrics: [gmv, net_pay_amount, order_cnt, refund_rate]
+
+  - name: UserCohort
+    label: 月度用户复购群组
+    backing_table: ads_user_retention
+    primary_key: [order_month, region, channel]
+    grain: 月 × 区域 × 渠道
+    description: 衡量各区域与渠道活跃买家数及复购率的用户留存对象（仅统计 paid 订单）。
+    metrics: [active_buyers, repeat_buyers, repeat_rate]
+
+links:
+  - name: aggregates_to_sales
+    source: Order
+    target: SalesSnapshot
+    cardinality: many_to_one
+    join_keys: [dt, region, category, channel]
+    rule: "剔除 order_status = 'test' 后按日×区域×品类×渠道聚合。"
+
+  - name: rolls_up_to_retention
+    source: Order
+    target: UserCohort
+    cardinality: many_to_one
+    join_keys: [order_month, region, channel]
+    rule: "仅取 order_status = 'paid' 订单，按用户月度下单次数 >= 2 计算复购率。"
+
+  - name: shares_segment_with_retention
+    source: SalesSnapshot
+    target: UserCohort
+    cardinality: many_to_one
+    join_keys: [order_month, region, channel]
+    rule: "同一月份、区域、渠道下的经营金额变化与用户复购变化可联动对照。"
+
+diagnostic_rules:
+  - id: net_pay_drop_diagnosis
+    target_metric: net_pay_amount
+    trigger: "实付净额环比下滑或异常波动"
+    steps:
+      - object: SalesSnapshot
+        purpose: "先按渠道与品类做净变化贡献度拆解，定位主要拉低项。"
+      - object: Order
+        purpose: "下钻订单明细，核对退款率、取消率、订单量与折扣变化，验证真实归因。"
+      - object: UserCohort
+        purpose: "对照同区域同渠道复购率，判断属于一次性异常还是用户留存受损。"
+    guardrail: "仅凭 SalesSnapshot 的渠道贡献拆解不能断定退款因果，必须下钻 Order 明细核实。"
+
+actions:
+  - name: open_refund_investigation
+    label: 发起渠道退款异常排查工单
+    target_object: SalesSnapshot
+    execution_mode: human_approval_required
+    precondition: "单月某区域×品类×渠道退款率环比上升超过 10 个百分点且实付净额下滑"
+    inputs: [order_month, region, category, channel, refund_rate_delta, net_pay_delta]
+    description: "仅生成结构化排查建议草稿，需业务负责人审批后由外部工单系统执行。"

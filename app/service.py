@@ -126,6 +126,7 @@ def _run(app, pending, thread_id: str) -> dict:
             "clarify": clarify,
             "tools": tools,
             "chart": extract_chart(tools),
+            "action_draft": extract_action_draft(tools),
             "message": "",
         }
     else:
@@ -137,10 +138,28 @@ def _run(app, pending, thread_id: str) -> dict:
             "clarify": None,
             "tools": tools,
             "chart": extract_chart(tools),
+            "action_draft": extract_action_draft(tools),
             "message": "",
         }
     _observe_ask(thread_id, pending, result)
     return result
+
+
+def extract_action_draft(tools: list[dict]) -> dict | None:
+    for tool in reversed(tools):
+        content = str(tool.get("content") or "")
+        start = content.find("[action_draft]")
+        end = content.find("[/action_draft]")
+        if start == -1 or end <= start:
+            continue
+        raw = content[start + len("[action_draft]") : end].strip()
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict) and payload.get("draft_id"):
+            return payload
+    return None
 
 
 def extract_chart(tools: list[dict]) -> dict | None:

@@ -13,6 +13,8 @@ data/*.duckdb.wal
 eval/reports/*.json
 eval/reports/*.jsonl
 security/audit.jsonl
+security/action_audit.jsonl
+data/actions.db
 app/feedback.jsonl
 
 # OS

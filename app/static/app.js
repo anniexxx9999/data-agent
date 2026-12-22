@@ -108,6 +108,8 @@ function renderClarify(turn, threadId, clarify) {
 
 function renderActions(body) {
   const actions = answerActions.content.cloneNode(true);
+  const actionCard = actions.querySelector("[data-action-card]");
+  renderActionDraft(actionCard, body.action_draft);
   const chartPanel = actions.querySelector("[data-chart-panel]");
   const tracePanel = actions.querySelector("[data-trace-panel]");
   renderChart(chartPanel, body.chart);
@@ -151,6 +153,102 @@ function renderActions(body) {
     }
   });
   return actions;
+}
+
+function renderActionDraft(card, draft) {
+  if (!card || !draft || !draft.draft_id) {
+    if (card) card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  const badge = card.querySelector("[data-action-status]");
+  const label = card.querySelector("[data-action-label]");
+  const sliceNode = card.querySelector("[data-action-slice]");
+  const evidenceNode = card.querySelector("[data-action-evidence]");
+  const noteInput = card.querySelector("[data-action-note]");
+  const confirmBtn = card.querySelector("[data-action-confirm]");
+  const rejectBtn = card.querySelector("[data-action-reject]");
+  const feedbackNode = card.querySelector("[data-action-feedback]");
+
+  label.textContent = draft.label || draft.action_name;
+  const slice = draft.target_slice || {};
+  const sliceText = ["order_month", "region", "category", "channel"]
+    .map((k) => slice[k])
+    .filter(Boolean)
+    .join(" · ");
+  sliceNode.textContent = `目标切片：${sliceText || "未指定"} | 草稿：${draft.draft_id}`;
+
+  const ev = draft.evidence || {};
+  const metrics = [];
+  if (typeof ev.net_pay_delta === "number") {
+    metrics.push(["实付变化", `${ev.net_pay_delta >= 0 ? "+" : ""}${ev.net_pay_delta.toLocaleString("zh-CN")} 元`]);
+  }
+  if (typeof ev.refund_rate_base === "number" && typeof ev.refund_rate_current === "number") {
+    metrics.push(["退款率", `${(ev.refund_rate_base * 100).toFixed(1)}% → ${(ev.refund_rate_current * 100).toFixed(1)}%`]);
+  }
+  if (typeof ev.refund_rate_delta === "number") {
+    metrics.push(["退款率变化", `${ev.refund_rate_delta >= 0 ? "+" : ""}${(ev.refund_rate_delta * 100).toFixed(1)} pp`]);
+  }
+  evidenceNode.innerHTML = metrics
+    .map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`)
+    .join("");
+
+  const applyState = (state) => {
+    badge.className = "action-badge";
+    if (state.status === "EXECUTED") {
+      badge.textContent = `已执行 · ${state.external_ticket_id || ""}`;
+      confirmBtn.disabled = true;
+      rejectBtn.disabled = true;
+      noteInput.disabled = true;
+    } else if (state.status === "REJECTED") {
+      badge.classList.add("rejected");
+      badge.textContent = "已驳回";
+      confirmBtn.disabled = true;
+      rejectBtn.disabled = true;
+      noteInput.disabled = true;
+    } else if (state.status === "FAILED") {
+      badge.classList.add("failed");
+      badge.textContent = "执行失败";
+    } else {
+      badge.textContent = "待人工确认";
+    }
+  };
+  applyState(draft);
+
+  const callAction = async (kind) => {
+    confirmBtn.disabled = true;
+    rejectBtn.disabled = true;
+    feedbackNode.textContent = kind === "confirm" ? "正在提交确认…" : "正在记录驳回…";
+    try {
+      const payload = kind === "confirm"
+        ? { role: roleSelect.value, note: noteInput.value.trim() }
+        : { role: roleSelect.value, reason: noteInput.value.trim() };
+      const response = await fetch(`/api/actions/${encodeURIComponent(draft.draft_id)}/${kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        feedbackNode.textContent = body.detail || "操作失败。";
+        confirmBtn.disabled = false;
+        rejectBtn.disabled = false;
+        return;
+      }
+      applyState(body);
+      feedbackNode.textContent = body.status === "EXECUTED"
+        ? `已生成工单 ${body.external_ticket_id}，并写入审计日志。`
+        : "已驳回该动作草稿。";
+    } catch {
+      feedbackNode.textContent = "网络异常，操作未完成，请重试。";
+      confirmBtn.disabled = false;
+      rejectBtn.disabled = false;
+    }
+  };
+
+  confirmBtn.addEventListener("click", () => callAction("confirm"));
+  rejectBtn.addEventListener("click", () => callAction("reject"));
 }
 
 function renderChart(chartPanel, chart) {

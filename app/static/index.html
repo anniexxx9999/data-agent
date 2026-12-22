@@ -43,6 +43,20 @@
   </footer>
 
   <template id="answer-actions">
+    <section class="action-card" data-action-card hidden aria-label="受控业务动作预览">
+      <div class="action-head">
+        <span class="action-badge" data-action-status>待人工确认</span>
+        <strong data-action-label></strong>
+      </div>
+      <p class="action-meta" data-action-slice></p>
+      <dl class="action-evidence" data-action-evidence></dl>
+      <div class="action-controls">
+        <input type="text" class="action-note" data-action-note maxlength="200" placeholder="可选：补充说明或指派备注">
+        <button type="button" class="action-confirm" data-action-confirm>确认发起</button>
+        <button type="button" class="action-reject" data-action-reject>驳回</button>
+      </div>
+      <p class="note" data-action-feedback role="status"></p>
+    </section>
     <details class="evidence" hidden>
       <summary>查看查询依据</summary>
       <div data-chart-panel hidden>

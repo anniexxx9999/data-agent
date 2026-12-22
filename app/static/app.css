@@ -95,6 +95,46 @@ textarea:focus-visible { outline: none; }
 
 .evidence { margin-top: 0.8rem; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.88rem; }
 .evidence summary { color: var(--green); }
+.action-card {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--green);
+  border-radius: 0.7rem;
+  background: var(--soft);
+  font-size: 0.86rem;
+}
+.action-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.action-badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: white;
+  background: var(--green);
+}
+.action-badge.rejected { background: var(--muted); }
+.action-badge.failed { background: var(--drop); }
+.action-meta { margin-top: 0.35rem; color: var(--muted); font-size: 0.8rem; }
+.action-evidence { display: flex; flex-wrap: wrap; gap: 0.45rem 1.2rem; margin: 0.5rem 0 0; }
+.action-evidence div { display: flex; gap: 0.35rem; }
+.action-evidence dt { color: var(--muted); }
+.action-evidence dd { margin: 0; font-weight: 600; }
+.action-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
+.action-note {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: white;
+  font: inherit;
+}
+.action-confirm { color: white; background: var(--green); border-color: var(--green); }
+.action-confirm:not(:disabled):hover { background: #184c3a; }
+.action-reject { color: var(--drop); border-color: var(--drop); }
+.action-card .note:empty { display: none; }
+.action-card .note { margin-top: 0.45rem; }
 .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.65rem; font-size: 0.8rem; }
 .feedback .note:empty { display: none; }
 .chart { overflow-x: auto; }

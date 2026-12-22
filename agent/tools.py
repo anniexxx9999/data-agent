@@ -15,6 +15,7 @@ import duckdb
 from langchain_core.tools import tool
 
 from agent.attribution import attribute_latest
+from agent.diagnosis import run_cross_object_diagnosis
 from agent.frames import remember
 from agent.sandbox import analyze_latest
 from security.sql_gateway import (
@@ -225,6 +226,35 @@ def run_python_analysis(code: str) -> str:
     return analyze_latest(code)
 
 
+@tool
+def diagnose_metric_change(
+    metric: str,
+    base_period: str,
+    current_period: str,
+    dimension: str = "channel",
+    region: str | None = None,
+    category: str | None = None,
+) -> str:
+    """按业务本体关系图（SalesSnapshot -> Order -> UserCohort）一次性完成跨对象下滑诊断，并在满足异常阈值时生成待人工审批的 Action 草稿。
+
+    Args:
+        metric: 指标名，支持 net_pay_amount 或 gmv。
+        base_period: 对比期，格式 YYYY-MM，例如 2026-09。
+        current_period: 当前期，格式 YYYY-MM，例如 2026-10。
+        dimension: 拆解维度，支持 channel、category、region，默认 channel。
+        region: 可选区域过滤，例如 华东。
+        category: 可选品类过滤，例如 家电。
+    """
+    return run_cross_object_diagnosis(
+        metric=metric,
+        base_period=base_period,
+        current_period=current_period,
+        dimension=dimension,
+        region=region,
+        category=category,
+    )
+
+
 ALL_TOOLS = [
     list_tables,
     get_table_schema,
@@ -232,4 +262,5 @@ ALL_TOOLS = [
     execute_sql,
     attribute_change,
     run_python_analysis,
+    diagnose_metric_change,
 ]

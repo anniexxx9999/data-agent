@@ -9,6 +9,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from actions.engine import (
+    ActionNotFoundError,
+    ActionPermissionError,
+    ActionStateError,
+    confirm_action,
+    get_action_draft,
+    reject_action,
+)
 from app.service import ask, record_feedback, resume
 from eval.observe import trace_turn
 
@@ -32,6 +40,18 @@ class ResumeBody(BaseModel):
 class FeedbackBody(BaseModel):
     thread_id: str
     vote: str
+    reason: str = Field(default="", max_length=200)
+
+
+class ActionConfirmBody(BaseModel):
+    user_id: str = "web.user"
+    role: str = "national_director"
+    note: str = Field(default="", max_length=200)
+
+
+class ActionRejectBody(BaseModel):
+    user_id: str = "web.user"
+    role: str = "national_director"
     reason: str = Field(default="", max_length=200)
 
 
@@ -70,3 +90,35 @@ def feedback_route(body: FeedbackBody) -> dict:
         return record_feedback(body.thread_id, body.vote, body.reason)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/actions/{draft_id}")
+def get_action_route(draft_id: str) -> dict:
+    try:
+        return get_action_draft(draft_id).to_public_dict()
+    except ActionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/actions/{draft_id}/confirm")
+def confirm_action_route(draft_id: str, body: ActionConfirmBody) -> dict:
+    try:
+        return confirm_action(draft_id, body.user_id, body.role, body.note).to_public_dict()
+    except ActionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ActionPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ActionStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/api/actions/{draft_id}/reject")
+def reject_action_route(draft_id: str, body: ActionRejectBody) -> dict:
+    try:
+        return reject_action(draft_id, body.user_id, body.role, body.reason).to_public_dict()
+    except ActionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ActionPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ActionStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
