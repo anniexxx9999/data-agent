@@ -31,6 +31,21 @@ objects:
     description: 衡量各区域与渠道活跃买家数及复购率的用户留存对象（仅统计 paid 订单）。
     metrics: [active_buyers, repeat_buyers, repeat_rate]
 
+  - name: ChangeEvent
+    label: 内部业务变更事件
+    backing_table: dwd_change_events
+    primary_key: [event_id]
+    grain: 单次运营/物流/产品变更事件
+    description: 记录影响特定区域、品类或渠道的物流切换、促销规则与发版变更，用于与指标突变点交叉印证。
+
+  - name: CustomerTicket
+    label: 客服客诉原声
+    backing_table: dwd_customer_tickets
+    primary_key: [ticket_id]
+    grain: 单条售后/退款客诉记录
+    description: 关联退款订单的一线用户反馈原声与问题标签，含脱敏手机号，用于定位真实业务根因。
+    sensitive_properties: [user_phone]
+
 links:
   - name: aggregates_to_sales
     source: Order
@@ -52,6 +67,20 @@ links:
     cardinality: many_to_one
     join_keys: [order_month, region, channel]
     rule: "同一月份、区域、渠道下的经营金额变化与用户复购变化可联动对照。"
+
+  - name: correlates_with_change_event
+    source: SalesSnapshot
+    target: ChangeEvent
+    cardinality: many_to_many
+    join_keys: [order_month, region, category, channel]
+    rule: "按同月、同区域、同品类、同渠道交叉比对内部变更时间线。"
+
+  - name: explains_order_refund
+    source: Order
+    target: CustomerTicket
+    cardinality: one_to_many
+    join_keys: [order_id]
+    rule: "通过 order_id 关联退款订单与一线客服客诉原声，定位真实退因。"
 
 diagnostic_rules:
   - id: net_pay_drop_diagnosis

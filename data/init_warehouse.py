@@ -259,6 +259,10 @@ def build_warehouse(db_path: Path = DB_PATH) -> None:
 
     con.close()
 
+    from data.init_rootcause_tables import add_rootcause_tables
+
+    add_rootcause_tables(db_path)
+
 
 if __name__ == "__main__":
     build_warehouse()

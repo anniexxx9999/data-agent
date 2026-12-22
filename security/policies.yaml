@@ -68,18 +68,40 @@ tables:
       - active_buyers
       - repeat_buyers
       - repeat_rate
+  dwd_change_events:
+    columns:
+      - event_id
+      - event_date
+      - order_month
+      - region
+      - category
+      - channel
+      - event_type
+      - summary
+  dwd_customer_tickets:
+    columns:
+      - ticket_id
+      - dt
+      - order_month
+      - order_id
+      - region
+      - category
+      - channel
+      - user_phone
+      - issue_tag
+      - complaint_text
 
 roles:
   east_ops:
     display_name: 华东运营
     aliases: ["华东运营", "east"]
-    tables: [dwd_order_item, dws_sales_daily, ads_user_retention]
+    tables: [dwd_order_item, dws_sales_daily, ads_user_retention, dwd_change_events, dwd_customer_tickets]
     row_filters:
       - column: region
         value: 华东
-        tables: [dwd_order_item, dws_sales_daily, ads_user_retention]
+        tables: [dwd_order_item, dws_sales_daily, ads_user_retention, dwd_change_events, dwd_customer_tickets]
   national_director:
     display_name: 全国总监
     aliases: ["全国总监", "director"]
-    tables: [ods_orders, dwd_order_item, dws_sales_daily, ads_user_retention]
+    tables: [ods_orders, dwd_order_item, dws_sales_daily, ads_user_retention, dwd_change_events, dwd_customer_tickets]
     row_filters: []

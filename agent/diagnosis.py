@@ -13,6 +13,7 @@ from actions.engine import evaluate_and_create_draft
 from actions.store import ActionStore, canonical_slice_key
 from agent.attribution import contribute, render_contribution
 from agent.frames import EvidenceSnapshot, current_session, remember_evidence
+from agent.root_cause import analyze_root_cause
 from security.sql_gateway import current_principal, execute_reviewed
 from semantic.ontology import load_ontology
 
@@ -214,6 +215,7 @@ def run_cross_object_diagnosis(
         repeat_rate_current=repeat_curr,
     )
     remember_evidence(snapshot)
+    root_cause = analyze_root_cause(base_period, current_period, target_slice, who)
     active_store = store or ActionStore()
     active_state = active_store.get_object_state(canonical_slice_key(target_slice))
     draft = evaluate_and_create_draft(snapshot, store=active_store)
@@ -229,6 +231,9 @@ def run_cross_object_diagnosis(
         f"\n### 3. 留存对照（UserCohort | Object-Link 关联键：{join_cohort_keys}）",
         cohort_summary,
     ]
+    if root_cause is not None:
+        sections.append("\n### 3.5 四阶真根因分析（LMDI 五因子分解 + 变更/客诉交叉印证）")
+        sections.append(root_cause.summary_text)
     if order_check_status != "ok":
         sections.append(f"\n[护栏提示] {plan.get('guardrail', '明细未核实，不可直接断定因果。')}")
 

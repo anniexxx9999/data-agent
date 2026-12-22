@@ -15,6 +15,7 @@ eval/reports/*.jsonl
 security/audit.jsonl
 security/action_audit.jsonl
 data/actions.db
+semantic/ontology_draft.yaml
 app/feedback.jsonl
 
 # OS

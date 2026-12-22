@@ -8,10 +8,18 @@ from semantic.resolver import load_catalog
 
 def test_ontology_objects_and_links_load():
     ont = load_ontology()
-    assert set(ont.objects.keys()) == {"Order", "SalesSnapshot", "UserCohort"}
+    assert set(ont.objects.keys()) == {
+        "Order",
+        "SalesSnapshot",
+        "UserCohort",
+        "ChangeEvent",
+        "CustomerTicket",
+    }
     assert ont.objects["Order"].backing_table == "dwd_order_item"
     assert ont.objects["SalesSnapshot"].backing_table == "dws_sales_daily"
     assert ont.objects["UserCohort"].backing_table == "ads_user_retention"
+    assert ont.objects["ChangeEvent"].backing_table == "dwd_change_events"
+    assert ont.objects["CustomerTicket"].backing_table == "dwd_customer_tickets"
 
 
 def test_ontology_metrics_align_with_catalog():
