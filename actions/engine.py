@@ -10,9 +10,9 @@ import hashlib
 import os
 import uuid
 
-from actions.adapters import ActionAdapter, MockTicketAdapter
+from actions.adapters import ActionAdapter, default_adapter
 from actions.models import ActionDraft, ActionStatus
-from actions.store import ActionStore
+from actions.store import ActionStore, canonical_slice_key
 from agent.frames import EvidenceSnapshot
 from security.sql_gateway import load_policy, resolve_role
 from semantic.ontology import load_ontology
@@ -94,6 +94,11 @@ def evaluate_and_create_draft(
         return None
 
     active_store = store or ActionStore()
+    slice_key = canonical_slice_key(snapshot.target_slice)
+    active_state = active_store.get_object_state(slice_key)
+    if active_state and active_state.get("status") == "IN_PROGRESS":
+        return None
+
     key = _idempotency_key(snapshot.session_id, action_spec["name"], snapshot.target_slice)
     existing = active_store.get_by_idempotency_key(key)
     if existing is not None:
@@ -160,7 +165,7 @@ def confirm_action(
     draft.operator_note = (note or "").strip()[:200]
     active_store.save(draft)
 
-    executor = adapter or MockTicketAdapter()
+    executor = adapter or default_adapter()
     try:
         ticket_id = executor.execute(draft, note=draft.operator_note)
     except Exception as exc:
@@ -174,6 +179,18 @@ def confirm_action(
     draft.external_ticket_id = ticket_id
     draft.error_message = ""
     active_store.save(draft)
+    active_store.upsert_object_state(
+        slice_key=canonical_slice_key(draft.target_slice),
+        object_type="SalesSnapshot",
+        target_slice=draft.target_slice,
+        status="IN_PROGRESS",
+        action_name=draft.action_name,
+        draft_id=draft.draft_id,
+        external_ticket_id=ticket_id,
+        updated_by=user_id,
+        role=role_id,
+        note=draft.operator_note,
+    )
     active_store.append_audit("action_executed", draft, user_id, role_id, draft.operator_note)
     return draft
 
@@ -201,3 +218,65 @@ def reject_action(
     active_store.save(draft)
     active_store.append_audit("action_rejected", draft, user_id, role_id, draft.operator_note)
     return draft
+
+
+def _slice_visible_to_role(role_id: str, target_slice: dict[str, str]) -> bool:
+    try:
+        _check_role_scope(role_id, target_slice)
+        return True
+    except ActionPermissionError:
+        return False
+
+
+def list_actions_for_role(role: str, limit: int = 20, store: ActionStore | None = None) -> list[dict]:
+    role_id = resolve_role(role)
+    if role_id is None:
+        raise ActionPermissionError(f"未知角色：{role}")
+    active_store = store or ActionStore()
+    return [
+        d.to_public_dict()
+        for d in active_store.list_drafts(limit=limit)
+        if _slice_visible_to_role(role_id, d.target_slice)
+    ]
+
+
+def list_object_states_for_role(role: str, limit: int = 50, store: ActionStore | None = None) -> list[dict]:
+    role_id = resolve_role(role)
+    if role_id is None:
+        raise ActionPermissionError(f"未知角色：{role}")
+    active_store = store or ActionStore()
+    return [
+        s
+        for s in active_store.list_object_states(limit=limit)
+        if _slice_visible_to_role(role_id, s["target_slice"])
+    ]
+
+
+def resolve_object_state(
+    slice_key: str,
+    user_id: str,
+    role: str,
+    note: str = "",
+    store: ActionStore | None = None,
+) -> dict:
+    role_id = resolve_role(role)
+    if role_id is None:
+        raise ActionPermissionError(f"未知角色：{role}")
+    active_store = store or ActionStore()
+    current = active_store.get_object_state(slice_key)
+    if current is None:
+        raise ActionNotFoundError(f"未找到业务对象状态：{slice_key}")
+    _check_role_scope(role_id, current["target_slice"])
+    updated = active_store.upsert_object_state(
+        slice_key=slice_key,
+        object_type=current["object_type"],
+        target_slice=current["target_slice"],
+        status="RESOLVED",
+        action_name=current["action_name"],
+        draft_id=current["draft_id"],
+        external_ticket_id=current["external_ticket_id"],
+        updated_by=user_id,
+        role=role_id,
+        note=note,
+    )
+    return updated

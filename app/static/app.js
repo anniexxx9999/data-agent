@@ -1,4 +1,5 @@
 const roleSelect = document.querySelector("#role");
+const newSessionButton = document.querySelector("#new-session");
 const roleNote = document.querySelector("#role-note");
 const statusNode = document.querySelector("#status");
 const transcript = document.querySelector("#transcript");
@@ -14,10 +15,30 @@ const ROLE_NOTES = {
   east_ops: "华东运营只能看到华东。成本列和原始订单表不可见。",
 };
 
+const CHANNEL_LABELS = {
+  wx_mini: "微信小程序",
+  app_ios: "iOS App",
+  app_android: "安卓 App",
+  web: "网页端",
+};
+
+function formatBizLabel(value) {
+  return CHANNEL_LABELS[value] || value;
+}
+
 roleSelect.addEventListener("change", () => {
   activeThread = "";
   transcript.querySelectorAll(".option").forEach((button) => { button.disabled = true; });
   roleNote.textContent = ROLE_NOTES[roleSelect.value] || "";
+});
+
+newSessionButton.addEventListener("click", () => {
+  if (askButton.disabled) return;
+  activeThread = "";
+  transcript.innerHTML = "";
+  welcome.hidden = false;
+  statusNode.textContent = "已开启新会话，已重置口径与上下文。";
+  questionBox.focus();
 });
 
 document.querySelectorAll("[data-question]").forEach((button) => {
@@ -173,10 +194,10 @@ function renderActionDraft(card, draft) {
   label.textContent = draft.label || draft.action_name;
   const slice = draft.target_slice || {};
   const sliceText = ["order_month", "region", "category", "channel"]
-    .map((k) => slice[k])
+    .map((k) => (k === "channel" ? formatBizLabel(slice[k]) : slice[k]))
     .filter(Boolean)
     .join(" · ");
-  sliceNode.textContent = `目标切片：${sliceText || "未指定"} | 草稿：${draft.draft_id}`;
+  sliceNode.textContent = `排查范围：${sliceText || "未指定"}`;
 
   const ev = draft.evidence || {};
   const metrics = [];
@@ -264,7 +285,7 @@ function renderChart(chartPanel, chart) {
     const row = document.createElement("div");
     row.className = "bar-row";
     const label = document.createElement("span");
-    label.textContent = String(item.key);
+    label.textContent = formatBizLabel(String(item.key));
     const track = document.createElement("div");
     track.className = "bar-track";
     const fill = document.createElement("div");
@@ -281,13 +302,14 @@ function renderChart(chartPanel, chart) {
   const table = document.createElement("table");
   table.className = "chart-table";
   const caption = document.createElement("caption");
-  caption.textContent = `${chart.metric}，${chart.base_period} → ${chart.current_period}`;
+  const metricLabel = chart.metric === "net_pay_amount" ? "实付净额" : chart.metric === "gmv" ? "GMV" : chart.metric;
+  caption.textContent = `${metricLabel}，${chart.base_period} → ${chart.current_period}`;
   table.appendChild(caption);
   table.insertAdjacentHTML("beforeend", "<thead><tr><th>维度</th><th>对比期</th><th>当前期</th><th>变化</th><th>相当于净变化</th></tr></thead>");
   const tbody = document.createElement("tbody");
   chart.items.forEach((item) => {
     const tr = document.createElement("tr");
-    [item.key, formatNumber(item.base), formatNumber(item.current), formatNumber(item.delta), formatShare(item.share)]
+    [formatBizLabel(String(item.key)), formatNumber(item.base), formatNumber(item.current), formatNumber(item.delta), formatShare(item.share)]
       .forEach((cell) => {
         const td = document.createElement("td");
         td.textContent = String(cell);

@@ -15,7 +15,10 @@ from actions.engine import (
     ActionStateError,
     confirm_action,
     get_action_draft,
+    list_actions_for_role,
+    list_object_states_for_role,
     reject_action,
+    resolve_object_state,
 )
 from app.service import ask, record_feedback, resume
 from eval.observe import trace_turn
@@ -55,6 +58,13 @@ class ActionRejectBody(BaseModel):
     reason: str = Field(default="", max_length=200)
 
 
+class ObjectResolveBody(BaseModel):
+    slice_key: str
+    user_id: str = "web.user"
+    role: str = "national_director"
+    note: str = Field(default="", max_length=200)
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -90,6 +100,32 @@ def feedback_route(body: FeedbackBody) -> dict:
         return record_feedback(body.thread_id, body.vote, body.reason)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/actions")
+def list_actions_route(role: str = "national_director", limit: int = 20) -> dict:
+    try:
+        return {"items": list_actions_for_role(role=role, limit=limit)}
+    except ActionPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.get("/api/objects/states")
+def list_object_states_route(role: str = "national_director", limit: int = 50) -> dict:
+    try:
+        return {"items": list_object_states_for_role(role=role, limit=limit)}
+    except ActionPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/objects/states/resolve")
+def resolve_object_state_route(body: ObjectResolveBody) -> dict:
+    try:
+        return resolve_object_state(body.slice_key, body.user_id, body.role, body.note)
+    except ActionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ActionPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @app.get("/api/actions/{draft_id}")

@@ -12,6 +12,7 @@
       <h1>企业问数</h1>
     </div>
     <div class="role-box">
+      <button type="button" id="new-session" class="new-session">新建会话</button>
       <label for="role">当前角色</label>
       <select id="role" name="role">
         <option value="national_director">全国总监</option>
@@ -26,8 +27,9 @@
       <h2 id="welcome-title">今天想查什么？</h2>
       <p>查指标、核对口径，也可以拆解业绩变化。</p>
       <div class="examples" aria-label="示例问题">
-        <button type="button" data-question="2026年10月微信小程序的销售额是多少？">小程序销售额</button>
-        <button type="button" data-question="2026年10月华东区家电实付金额为什么下滑了？按渠道拆解原因">华东家电为何下滑</button>
+        <button type="button" data-question="2026年10月微信小程序的销售额是多少？">10 月小程序销售额</button>
+        <button type="button" data-question="2026年10月华东家电实付为什么跌了？">10 月华东家电怎么跌了</button>
+        <button type="button" data-question="2026年10月和9月各渠道实付对比">各渠道实付对比</button>
       </div>
     </section>
     <div id="transcript" class="transcript" role="log" aria-label="问答记录"></div>

@@ -10,7 +10,7 @@ import json
 import re
 
 from actions.engine import evaluate_and_create_draft
-from actions.store import ActionStore
+from actions.store import ActionStore, canonical_slice_key
 from agent.attribution import contribute, render_contribution
 from agent.frames import EvidenceSnapshot, current_session, remember_evidence
 from security.sql_gateway import current_principal, execute_reviewed
@@ -214,7 +214,9 @@ def run_cross_object_diagnosis(
         repeat_rate_current=repeat_curr,
     )
     remember_evidence(snapshot)
-    draft = evaluate_and_create_draft(snapshot, store=store)
+    active_store = store or ActionStore()
+    active_state = active_store.get_object_state(canonical_slice_key(target_slice))
+    draft = evaluate_and_create_draft(snapshot, store=active_store)
 
     # 组装结构化报告
     join_order_keys = ", ".join(path_order[0].join_keys) if path_order else "N/A"
@@ -237,6 +239,12 @@ def run_cross_object_diagnosis(
             f"- 草稿 ID：`{draft.draft_id}` | 状态：`{draft.status}` | 模式：`{draft.execution_mode}`\n"
             f"- 说明：系统不会自动提交外部工单，请确认或驳回该草稿。\n"
             f"[action_draft]{json.dumps(draft.to_public_dict(), ensure_ascii=False)}[/action_draft]"
+        )
+    elif active_state and active_state.get("status") == "IN_PROGRESS":
+        sections.append(
+            f"\n### 4. 对象在途状态（状态写回感知）\n"
+            f"- 该业务切片已处于「处置中」状态，关联工单：`{active_state.get('external_ticket_id')}`"
+            f"（由 `{active_state.get('updated_by')}` 于 {active_state.get('updated_at')} 发起），无需重复建单。"
         )
 
     return "\n".join(sections)
